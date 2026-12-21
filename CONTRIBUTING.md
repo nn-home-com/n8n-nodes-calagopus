@@ -31,6 +31,8 @@ npm test
 | `nodes/Calagopus/operations.ts` | Operation table, path parameters and node properties |
 | `nodes/Calagopus/Calagopus.node.ts` | Request execution: path, query, body and response handling |
 | `scripts/api-coverage.mjs` | Compares the operation table with the routes of a panel checkout |
+| `scripts/api-drift-report.mjs`, `scripts/api-drift-issue.mjs` | Build the API drift report and keep the drift issue up to date |
+| `scripts/panel-routes.mjs` | Reads the routes of a panel checkout, shared by the scripts above |
 | `test/` | Unit tests, run against the compiled output in `dist/` |
 
 ## Adding or changing operations
@@ -80,6 +82,24 @@ npm run api:coverage -- ../panel --strict
 ```
 
 The report lists panel routes without an operation and operations without a panel route. When you update the node for a new panel release, bump `calagopus.panelVersion` in the same pull request.
+
+### API drift issue
+
+The [API drift workflow](.github/workflows/api-drift.yml) runs every Monday and after every change to the operations on `main`. It compares the node with each panel release since the supported one and keeps one issue with the label `api-drift` up to date:
+
+- It opens the issue when the latest panel release has routes without an operation, or when an operation points to a route that was removed (label `breaking`).
+- The issue lists the missing routes by the release that introduced them, with the required permission, query parameters and a link to the handler, and suggests `op()` calls for `operations.ts`.
+- When a new panel release adds routes, or routes get covered, it comments on the issue. Otherwise it only updates the body.
+- It closes the issue once every route is covered.
+
+Drift does not fail the workflow; a failed run means the check itself broke. To preview the issue locally, pass the supported release and every newer one, oldest first:
+
+```bash
+npm run build
+node scripts/api-drift-report.mjs --out .drift --release release-1.2.11=../panel
+```
+
+This writes `.drift/report.json` and the issue body to `.drift/issue.md`.
 
 ## Commits and pull requests
 

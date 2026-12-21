@@ -175,6 +175,156 @@ describe('Calagopus node', () => {
 		assert.deepEqual(requests[0].body, { selector: { type: 'all' } });
 	});
 
+	it('builds the resource history query from its fields', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'clientServer.getResourceHistory',
+				serverUuid: 's1',
+				historyStart: '2026-12-20T00:00:00.000+01:00',
+				historyEnd: '2026-12-21T00:00:00.000+01:00',
+				historyPoints: 48,
+				queryJson: '{}',
+				additionalOptions: {},
+			},
+			respond: () => ({ history: { points: [] } }),
+		});
+
+		await run(context);
+
+		assert.equal(requests[0].method, 'GET');
+		assert.equal(requests[0].url, '/api/client/servers/s1/resources/history');
+		assert.deepEqual(requests[0].qs, {
+			start: '2026-12-20T00:00:00.000+01:00',
+			end: '2026-12-21T00:00:00.000+01:00',
+			points: 48,
+		});
+		assert.equal(requests[0].body, undefined);
+	});
+
+	it('lets Query Parameters JSON override query fields', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'clientServer.getResourceHistory',
+				serverUuid: 's1',
+				historyStart: '2026-12-20T00:00:00Z',
+				historyEnd: '2026-12-21T00:00:00Z',
+				historyPoints: 96,
+				queryJson: '{"points": 2000}',
+				additionalOptions: {},
+			},
+			respond: () => ({ history: { points: [] } }),
+		});
+
+		await run(context);
+
+		assert.deepEqual(requests[0].qs, {
+			start: '2026-12-20T00:00:00Z',
+			end: '2026-12-21T00:00:00Z',
+			points: 2000,
+		});
+	});
+
+	it('does not add query fields to other operations', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'clientServer.getResources',
+				serverUuid: 's1',
+				queryJson: '{}',
+				additionalOptions: {},
+			},
+			respond: () => ({}),
+		});
+
+		await run(context);
+
+		assert.deepEqual(requests[0].qs, {});
+	});
+
+	it('restores paths from a trash entry', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'serverFiles.restoreTrashEntry',
+				serverUuid: 's1',
+				trashEntryUuid: 't1',
+				queryJson: '{}',
+				additionalOptions: {},
+				bodyMode: 'json',
+				trashRestorePaths: 'config.yml\n\n world/level.dat \n',
+				trashRestoreOverwrite: true,
+				bodyJson: '{}',
+			},
+			respond: () => ({ restored: [], conflicts: [], entry: null }),
+		});
+
+		await run(context);
+
+		assert.equal(requests[0].method, 'POST');
+		assert.equal(requests[0].url, '/api/client/servers/s1/files/trash/t1/restore');
+		assert.deepEqual(requests[0].body, {
+			files: [{ from: 'config.yml' }, { from: 'world/level.dat' }],
+			overwrite: true,
+		});
+	});
+
+	it('returns restored files by restoration ID', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'serverFiles.returnRestoredFiles',
+				serverUuid: 's1',
+				trashEntryUuid: 't1',
+				queryJson: '{}',
+				additionalOptions: {},
+				bodyMode: 'json',
+				trashRestorationIds: 'r1\nr2',
+				bodyJson: '{}',
+			},
+			respond: () => ({ returned: ['r1', 'r2'], unavailable: [], entry: null }),
+		});
+
+		await run(context);
+
+		assert.equal(requests[0].url, '/api/client/servers/s1/files/trash/t1/return');
+		assert.deepEqual(requests[0].body, { restorations: ['r1', 'r2'] });
+	});
+
+	it('fetches SSH host keys for a Git repository', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'adminEggRepositories.getSshHostKeys',
+				queryJson: '{}',
+				additionalOptions: {},
+				bodyMode: 'json',
+				gitRepositoryUrl: 'git@github.com:example/eggs.git',
+				bodyJson: '{}',
+			},
+			respond: () => ({ ssh_host_keys: [] }),
+		});
+
+		await run(context);
+
+		assert.equal(requests[0].url, '/api/admin/egg-repositories/ssh-host-keys');
+		assert.deepEqual(requests[0].body, { git_repository: 'git@github.com:example/eggs.git' });
+	});
+
+	it('returns a plain text crash log as data', async () => {
+		const { context, requests } = createContext({
+			parameters: {
+				operation: 'clientServer.getCrashLog',
+				serverUuid: 's1',
+				crashId: '1767225600000',
+				queryJson: '{}',
+				additionalOptions: {},
+			},
+			respond: () => 'java.lang.OutOfMemoryError',
+		});
+
+		const [[item]] = await run(context);
+
+		assert.equal(requests[0].method, 'GET');
+		assert.equal(requests[0].url, '/api/client/servers/s1/logs/crashes/1767225600000');
+		assert.deepEqual(item.json, { data: 'java.lang.OutOfMemoryError' });
+	});
+
 	it('defaults file writes to a raw text body', async () => {
 		const { context, requests } = createContext({
 			parameters: {

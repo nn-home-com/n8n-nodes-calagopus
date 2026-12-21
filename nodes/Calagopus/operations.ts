@@ -10,6 +10,7 @@ export type IdentifierName =
 	| 'backupUuid'
 	| 'commandSnippetUuid'
 	| 'connectionUuid'
+	| 'crashId'
 	| 'databaseAgentHostUuid'
 	| 'databaseAgentTemplateUuid'
 	| 'databaseHostUuid'
@@ -38,6 +39,7 @@ export type IdentifierName =
 	| 'pullUuid'
 	| 'revisionId'
 	| 'roleUuid'
+	| 'runUuid'
 	| 'scheduleUuid'
 	| 'securityKeyUuid'
 	| 'serverGroupUuid'
@@ -48,6 +50,7 @@ export type IdentifierName =
 	| 'subuserUuid'
 	| 'systemBackupPolicyUuid'
 	| 'templateIdentifier'
+	| 'trashEntryUuid'
 	| 'userUuid'
 	| 'variableUuid';
 
@@ -146,6 +149,7 @@ export const operations: OperationSpec[] = [
 	op('adminBackupConfigurations', 'Admin Backup Configurations', 'Duplicate', 'adminBackupConfigurations.duplicate', 'POST', '/api/admin/backup-configurations/{backupConfigurationUuid}/duplicate', 'Duplicate a backup configuration', ['backupConfigurationUuid']),
 	op('adminBackupConfigurations', 'Admin Backup Configurations', 'Test', 'adminBackupConfigurations.test', 'POST', '/api/admin/backup-configurations/test', 'Test a backup configuration on a node'),
 	op('adminBackupConfigurations', 'Admin Backup Configurations', 'Retry Failed Backup Deletions', 'adminBackupConfigurations.retryFailedDeletions', 'POST', '/api/admin/backup-configurations/{backupConfigurationUuid}/backups/retry-failed-deletions', 'Queue failed backup deletions of a backup configuration for another attempt', ['backupConfigurationUuid']),
+	op('adminBackupConfigurations', 'Admin Backup Configurations', 'Get Database Agent Hosts', 'adminBackupConfigurations.getDatabaseAgentHosts', 'GET', '/api/admin/backup-configurations/{backupConfigurationUuid}/database-agent-hosts', 'List database agent hosts using a backup configuration', ['backupConfigurationUuid']),
 
 	op('adminDatabaseAgentHosts', 'Admin Database Agent Hosts', 'Create', 'adminDatabaseAgentHosts.create', 'POST', '/api/admin/database-agent-hosts', 'Create a database agent host'),
 	op('adminDatabaseAgentHosts', 'Admin Database Agent Hosts', 'Delete', 'adminDatabaseAgentHosts.delete', 'DELETE', '/api/admin/database-agent-hosts/{databaseAgentHostUuid}', 'Delete a database agent host', ['databaseAgentHostUuid']),
@@ -221,6 +225,7 @@ export const operations: OperationSpec[] = [
 	op('adminEggRepositories', 'Admin Egg Repositories', 'Update', 'adminEggRepositories.update', 'PATCH', '/api/admin/egg-repositories/{eggRepositoryUuid}', 'Update an egg repository', ['eggRepositoryUuid']),
 	op('adminEggRepositories', 'Admin Egg Repositories', 'Get Counts', 'adminEggRepositories.getCounts', 'GET', '/api/admin/egg-repositories/counts', 'Get the number of eggs per egg repository'),
 	op('adminEggRepositories', 'Admin Egg Repositories', 'Get All Eggs', 'adminEggRepositories.getAllEggs', 'GET', '/api/admin/egg-repositories/eggs', 'List eggs across all egg repositories'),
+	op('adminEggRepositories', 'Admin Egg Repositories', 'Get SSH Host Keys', 'adminEggRepositories.getSshHostKeys', 'POST', '/api/admin/egg-repositories/ssh-host-keys', 'Fetch the SSH host keys of a Git repository'),
 
 	op('adminExtensions', 'Admin Extensions', 'Add', 'adminExtensions.add', 'PUT', '/api/admin/extensions/manage/add', 'Add or install an extension'),
 	op('adminExtensions', 'Admin Extensions', 'Get Build Logs', 'adminExtensions.getBuildLogs', 'GET', '/api/admin/extensions/manage/logs', 'Get extension build logs'),
@@ -420,6 +425,10 @@ export const operations: OperationSpec[] = [
 	op('adminServers', 'Admin Servers', 'Get Databases', 'adminServers.getDatabases', 'GET', '/api/admin/servers/{serverUuid}/databases', 'List databases of a server', ['serverUuid']),
 	op('adminServers', 'Admin Servers', 'Get Devices', 'adminServers.getDevices', 'GET', '/api/admin/servers/{serverUuid}/devices', 'List devices attached to a server', ['serverUuid']),
 	op('adminServers', 'Admin Servers', 'Retry Failed Backup Deletions', 'adminServers.retryFailedDeletions', 'POST', '/api/admin/servers/{serverUuid}/backups/retry-failed-deletions', 'Queue failed backup deletions of a server for another attempt', ['serverUuid']),
+	op('adminServers', 'Admin Servers', 'Delete Crash', 'adminServers.deleteCrash', 'DELETE', '/api/admin/servers/{serverUuid}/logs/crashes/{crashId}', 'Delete a recorded server crash', ['serverUuid', 'crashId']),
+	op('adminServers', 'Admin Servers', 'Get Crash Log', 'adminServers.getCrashLog', 'GET', '/api/admin/servers/{serverUuid}/logs/crashes/{crashId}', 'Get the log of a server crash', ['serverUuid', 'crashId']),
+	op('adminServers', 'Admin Servers', 'Get Crashes', 'adminServers.getCrashes', 'GET', '/api/admin/servers/{serverUuid}/logs/crashes', 'List recorded crashes of a server', ['serverUuid']),
+	op('adminServers', 'Admin Servers', 'Reassign Allocations', 'adminServers.reassignAllocations', 'POST', '/api/admin/servers/{serverUuid}/allocations/reassign', 'Reassign server allocations from the egg deployment settings', ['serverUuid']),
 
 	op('adminSettings', 'Admin Settings', 'Get', 'adminSettings.get', 'GET', '/api/admin/settings', 'Get admin settings'),
 	op('adminSettings', 'Admin Settings', 'Get Email Template', 'adminSettings.getEmailTemplate', 'GET', '/api/admin/system/email/templates/{templateIdentifier}', 'Get an email template', ['templateIdentifier']),
@@ -443,6 +452,7 @@ export const operations: OperationSpec[] = [
 	op('adminSystem', 'Admin System', 'Get General Health', 'adminSystem.getGeneralHealth', 'GET', '/api/admin/system/health/general', 'Get general system health'),
 	op('adminSystem', 'Admin System', 'Get Node Updates', 'adminSystem.getNodeUpdates', 'GET', '/api/admin/system/updates/nodes', 'Get node updates'),
 	op('adminSystem', 'Admin System', 'Get Nodes Health', 'adminSystem.getNodesHealth', 'GET', '/api/admin/system/health/nodes', 'Get node health'),
+	op('adminSystem', 'Admin System', 'Get Proxies Health', 'adminSystem.getProxiesHealth', 'GET', '/api/admin/system/health/proxies', 'List IP addresses shared by several users'),
 	op('adminSystem', 'Admin System', 'Get OpenAPI Document', 'adminSystem.getOpenApi', 'GET', '/openapi.json', 'Get the Panel OpenAPI document'),
 	op('adminSystem', 'Admin System', 'Get Overview', 'adminSystem.getOverview', 'GET', '/api/admin/system/overview', 'Get system overview'),
 	op('adminSystem', 'Admin System', 'Get Telemetry', 'adminSystem.getTelemetry', 'GET', '/api/admin/system/telemetry', 'Get telemetry status'),
@@ -473,6 +483,11 @@ export const operations: OperationSpec[] = [
 	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Trigger', 'adminSystemBackupPolicies.trigger', 'POST', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}/trigger', 'Run a system backup policy now', ['systemBackupPolicyUuid']),
 	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Update', 'adminSystemBackupPolicies.update', 'PATCH', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}', 'Update a system backup policy', ['systemBackupPolicyUuid']),
 	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Retry Failed Backup Deletions', 'adminSystemBackupPolicies.retryFailedDeletions', 'POST', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}/backups/retry-failed-deletions', 'Queue failed backup deletions of a system backup policy for another attempt', ['systemBackupPolicyUuid']),
+	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Cancel Run', 'adminSystemBackupPolicies.cancelRun', 'POST', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}/runs/{runUuid}/cancel', 'Cancel a running system backup policy run', ['systemBackupPolicyUuid', 'runUuid']),
+	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Get Latest Runs', 'adminSystemBackupPolicies.getLatestRuns', 'GET', '/api/admin/system-backup-policies/latest-runs', 'Get the latest run of every system backup policy'),
+	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Get Run', 'adminSystemBackupPolicies.getRun', 'GET', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}/runs/{runUuid}', 'Get a system backup policy run', ['systemBackupPolicyUuid', 'runUuid']),
+	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Get Run Targets', 'adminSystemBackupPolicies.getRunTargets', 'GET', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}/runs/{runUuid}/targets', 'List the targets of a system backup policy run', ['systemBackupPolicyUuid', 'runUuid']),
+	op('adminSystemBackupPolicies', 'Admin System Backup Policies', 'Get Runs', 'adminSystemBackupPolicies.getRuns', 'GET', '/api/admin/system-backup-policies/{systemBackupPolicyUuid}/runs', 'List runs of a system backup policy', ['systemBackupPolicyUuid']),
 
 	op('adminUsers', 'Admin Users', 'Create', 'adminUsers.create', 'POST', '/api/admin/users', 'Create a user'),
 	op('adminUsers', 'Admin Users', 'Create OAuth Link', 'adminUsers.createOAuthLink', 'POST', '/api/admin/users/{userUuid}/oauth-links', 'Create a user OAuth link', ['userUuid']),
@@ -555,6 +570,10 @@ export const operations: OperationSpec[] = [
 	op('clientServer', 'Client Server', 'Update Server Group Order', 'clientServer.updateServerGroupOrder', 'PUT', '/api/client/servers/groups/order', 'Update server group order'),
 	op('clientServer', 'Client Server', 'Delete Server Group', 'clientServer.deleteServerGroup', 'DELETE', '/api/client/servers/groups/{serverGroupUuid}', 'Delete a server group', ['serverGroupUuid']),
 	op('clientServer', 'Client Server', 'Get Logs', 'clientServer.getLogs', 'GET', '/api/client/servers/{serverUuid}/logs', 'Get server logs', ['serverUuid']),
+	op('clientServer', 'Client Server', 'Delete Crash', 'clientServer.deleteCrash', 'DELETE', '/api/client/servers/{serverUuid}/logs/crashes/{crashId}', 'Delete a recorded server crash', ['serverUuid', 'crashId']),
+	op('clientServer', 'Client Server', 'Get Crash Log', 'clientServer.getCrashLog', 'GET', '/api/client/servers/{serverUuid}/logs/crashes/{crashId}', 'Get the log of a server crash', ['serverUuid', 'crashId']),
+	op('clientServer', 'Client Server', 'Get Crashes', 'clientServer.getCrashes', 'GET', '/api/client/servers/{serverUuid}/logs/crashes', 'List recorded crashes of a server', ['serverUuid']),
+	op('clientServer', 'Client Server', 'Get Resource History', 'clientServer.getResourceHistory', 'GET', '/api/client/servers/{serverUuid}/resources/history', 'Get the resource usage history of a server', ['serverUuid']),
 
 	op('serverAllocations', 'Server Allocations', 'Create', 'serverAllocations.create', 'POST', '/api/client/servers/{serverUuid}/allocations', 'Create a server allocation', ['serverUuid']),
 	op('serverAllocations', 'Server Allocations', 'Delete', 'serverAllocations.delete', 'DELETE', '/api/client/servers/{serverUuid}/allocations/{allocationUuid}', 'Delete a server allocation', ['serverUuid', 'allocationUuid']),
@@ -689,6 +708,9 @@ export const operations: OperationSpec[] = [
 	op('serverFiles', 'Server Files', 'Delete Trash Entries', 'serverFiles.deleteTrash', 'DELETE', '/api/client/servers/{serverUuid}/files/trash', 'Permanently delete entries from the trash', ['serverUuid'], { hasBody: true }),
 	op('serverFiles', 'Server Files', 'Get Trash', 'serverFiles.getTrash', 'GET', '/api/client/servers/{serverUuid}/files/trash', 'List entries in the trash', ['serverUuid']),
 	op('serverFiles', 'Server Files', 'Restore From Trash', 'serverFiles.restoreTrash', 'POST', '/api/client/servers/{serverUuid}/files/trash/restore', 'Restore entries from the trash', ['serverUuid']),
+	op('serverFiles', 'Server Files', 'Get Trash Entry', 'serverFiles.getTrashEntry', 'GET', '/api/client/servers/{serverUuid}/files/trash/{trashEntryUuid}', 'Get an entry in the trash', ['serverUuid', 'trashEntryUuid']),
+	op('serverFiles', 'Server Files', 'Restore Trash Entry Files', 'serverFiles.restoreTrashEntry', 'POST', '/api/client/servers/{serverUuid}/files/trash/{trashEntryUuid}/restore', 'Restore files from a trash entry', ['serverUuid', 'trashEntryUuid']),
+	op('serverFiles', 'Server Files', 'Return Restored Files', 'serverFiles.returnRestoredFiles', 'POST', '/api/client/servers/{serverUuid}/files/trash/{trashEntryUuid}/return', 'Move restored files back into their trash entry', ['serverUuid', 'trashEntryUuid']),
 
 	op('serverFirewall', 'Server Firewall', 'Get', 'serverFirewall.get', 'GET', '/api/client/servers/{serverUuid}/firewall', 'Get the firewall rules of the server', ['serverUuid']),
 	op('serverFirewall', 'Server Firewall', 'Update', 'serverFirewall.update', 'PUT', '/api/client/servers/{serverUuid}/firewall', 'Replace the firewall rules of the server', ['serverUuid']),
@@ -716,6 +738,7 @@ export const operations: OperationSpec[] = [
 	op('serverSchedules', 'Server Schedules', 'Duplicate Step', 'serverSchedules.duplicateStep', 'POST', '/api/client/servers/{serverUuid}/schedules/{scheduleUuid}/steps/{stepUuid}/duplicate', 'Duplicate a schedule step', ['serverUuid', 'scheduleUuid', 'stepUuid']),
 
 	op('serverSettings', 'Server Settings', 'Cancel Install', 'serverSettings.cancelInstall', 'POST', '/api/client/servers/{serverUuid}/settings/install/cancel', 'Cancel server installation', ['serverUuid']),
+	op('serverSettings', 'Server Settings', 'Get Timezone', 'serverSettings.getTimezone', 'GET', '/api/client/servers/{serverUuid}/settings/timezone', 'Get the default timezone for the server', ['serverUuid']),
 	op('serverSettings', 'Server Settings', 'Install', 'serverSettings.install', 'POST', '/api/client/servers/{serverUuid}/settings/install', 'Install or reinstall a server', ['serverUuid']),
 	op('serverSettings', 'Server Settings', 'Unlock Install', 'serverSettings.unlockInstall', 'POST', '/api/client/servers/{serverUuid}/settings/install/unlock', 'Unlock a stuck server installation', ['serverUuid']),
 	op('serverSettings', 'Server Settings', 'Rename', 'serverSettings.rename', 'POST', '/api/client/servers/{serverUuid}/settings/rename', 'Rename a server', ['serverUuid']),
@@ -1021,6 +1044,88 @@ const structuredBodyProperties: INodeProperties[] = [
 		default: '',
 		description: 'The UUIDs of the trash entries to delete, one per line (at most 100)',
 	},
+	{
+		displayName: 'Paths to Restore',
+		name: 'trashRestorePaths',
+		type: 'string',
+		typeOptions: {
+			rows: 5,
+		},
+		required: true,
+		displayOptions: { show: showForJsonBody(['serverFiles.restoreTrashEntry']) },
+		default: '',
+		placeholder: 'world/region/r.0.0.mca\nconfig.yml',
+		description:
+			'Paths inside the trash entry to restore to their original location, one per line (at most 100). To restore to another location, set "files" in Body JSON.',
+	},
+	{
+		displayName: 'Overwrite',
+		name: 'trashRestoreOverwrite',
+		type: 'boolean',
+		displayOptions: { show: showForJsonBody(['serverFiles.restoreTrashEntry']) },
+		default: false,
+		description:
+			'Whether to replace existing files. If disabled, existing files are reported as conflicts and left untouched.',
+	},
+	{
+		displayName: 'Restoration IDs',
+		name: 'trashRestorationIds',
+		type: 'string',
+		typeOptions: {
+			rows: 5,
+		},
+		required: true,
+		displayOptions: { show: showForJsonBody(['serverFiles.returnRestoredFiles']) },
+		default: '',
+		description:
+			'The restoration IDs returned by Restore Trash Entry Files, one per line (at most 100)',
+	},
+	{
+		displayName: 'Git Repository URL',
+		name: 'gitRepositoryUrl',
+		type: 'string',
+		required: true,
+		displayOptions: { show: showForJsonBody(['adminEggRepositories.getSshHostKeys']) },
+		default: '',
+		placeholder: 'git@github.com:example/eggs.git',
+		description: 'The SSH URL of the Git repository whose host keys to fetch',
+	},
+];
+
+/** Fields that prefill query parameters. Values in Query Parameters JSON take precedence. */
+const structuredQueryProperties: INodeProperties[] = [
+	{
+		displayName: 'Start',
+		name: 'historyStart',
+		type: 'string',
+		required: true,
+		displayOptions: { show: { operation: ['clientServer.getResourceHistory'] } },
+		default: '={{ $now.minus({ hours: 24 }).toISO() }}',
+		placeholder: '2026-01-01T00:00:00Z',
+		description: 'Start of the time range (inclusive), as an ISO 8601 timestamp',
+	},
+	{
+		displayName: 'End',
+		name: 'historyEnd',
+		type: 'string',
+		required: true,
+		displayOptions: { show: { operation: ['clientServer.getResourceHistory'] } },
+		default: '={{ $now.toISO() }}',
+		placeholder: '2026-01-02T00:00:00Z',
+		description: 'End of the time range (exclusive), as an ISO 8601 timestamp',
+	},
+	{
+		displayName: 'Points',
+		name: 'historyPoints',
+		type: 'number',
+		displayOptions: { show: { operation: ['clientServer.getResourceHistory'] } },
+		default: 96,
+		typeOptions: {
+			minValue: 1,
+			maxValue: 2000,
+		},
+		description: 'Number of equally wide data points to split the time range into',
+	},
 ];
 
 const uniqueResources = new Map<string, string>();
@@ -1095,6 +1200,10 @@ const identifierLabels: Record<IdentifierName, { displayName: string; descriptio
 	connectionUuid: {
 		displayName: 'Connected Server UUID',
 		description: 'The UUID of the connected server',
+	},
+	crashId: {
+		displayName: 'Crash ID',
+		description: 'The crash ID, as returned by Get Crashes',
 	},
 	databaseAgentHostUuid: {
 		displayName: 'Database Agent Host UUID',
@@ -1208,6 +1317,10 @@ const identifierLabels: Record<IdentifierName, { displayName: string; descriptio
 		displayName: 'Role UUID',
 		description: 'The role UUID',
 	},
+	runUuid: {
+		displayName: 'Run UUID',
+		description: 'The system backup policy run UUID',
+	},
 	scheduleUuid: {
 		displayName: 'Schedule UUID',
 		description: 'The schedule UUID',
@@ -1247,6 +1360,10 @@ const identifierLabels: Record<IdentifierName, { displayName: string; descriptio
 	templateIdentifier: {
 		displayName: 'Template Identifier',
 		description: 'The email template identifier',
+	},
+	trashEntryUuid: {
+		displayName: 'Trash Entry UUID',
+		description: 'The trash entry UUID',
 	},
 	userUuid: {
 		displayName: 'User UUID',
@@ -1317,6 +1434,7 @@ export const commonProperties: INodeProperties[] = [
 		placeholder: '/api/client/permissions',
 		description: 'The API path to request, with or without a leading slash',
 	},
+	...structuredQueryProperties,
 	{
 		displayName: 'Query Parameters JSON',
 		name: 'queryJson',

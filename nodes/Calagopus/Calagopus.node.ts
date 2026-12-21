@@ -238,6 +238,27 @@ function buildStructuredBody(
 			break;
 		}
 
+		case 'serverFiles.restoreTrashEntry':
+			body.files = parseMultilineList(
+				this.getNodeParameter('trashRestorePaths', itemIndex, '') as string,
+			).map((from) => ({ from }));
+			body.overwrite = this.getNodeParameter('trashRestoreOverwrite', itemIndex, false) as boolean;
+			break;
+
+		case 'serverFiles.returnRestoredFiles':
+			body.restorations = parseMultilineList(
+				this.getNodeParameter('trashRestorationIds', itemIndex, '') as string,
+			);
+			break;
+
+		case 'adminEggRepositories.getSshHostKeys':
+			addStringIfNotEmpty(
+				body,
+				'git_repository',
+				this.getNodeParameter('gitRepositoryUrl', itemIndex, '') as string,
+			);
+			break;
+
 		case 'serverStartup.updateCommand':
 			addStringIfNotEmpty(
 				body,
@@ -256,6 +277,33 @@ function buildStructuredBody(
 	}
 
 	return body;
+}
+
+/** Query parameters prefilled from dedicated fields. Query Parameters JSON takes precedence. */
+function buildStructuredQuery(
+	this: IExecuteFunctions,
+	operationValue: string,
+	itemIndex: number,
+): IDataObject {
+	const query: IDataObject = {};
+
+	switch (operationValue) {
+		case 'clientServer.getResourceHistory':
+			addStringIfNotEmpty(
+				query,
+				'start',
+				this.getNodeParameter('historyStart', itemIndex, '') as string,
+			);
+			addStringIfNotEmpty(
+				query,
+				'end',
+				this.getNodeParameter('historyEnd', itemIndex, '') as string,
+			);
+			query.points = this.getNodeParameter('historyPoints', itemIndex, 96) as number;
+			break;
+	}
+
+	return query;
 }
 
 async function setRequestBody(
@@ -439,10 +487,13 @@ export class Calagopus implements INodeType {
 					url,
 					method,
 					json: true,
-					qs: parseJsonParameter(
-						this.getNodeParameter('queryJson', itemIndex, '{}') as string,
-						'Query Parameters JSON',
-					),
+					qs: {
+						...buildStructuredQuery.call(this, operation.value, itemIndex),
+						...parseJsonParameter(
+							this.getNodeParameter('queryJson', itemIndex, '{}') as string,
+							'Query Parameters JSON',
+						),
+					},
 					headers: {
 						Accept: 'application/json',
 					},

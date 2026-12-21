@@ -1,14 +1,30 @@
 name: API drift
 
-# Checks the node against the latest Calagopus Panel release, so new or changed
-# endpoints are noticed without waiting for a user report.
+# Compares the node with every Calagopus Panel release since the supported one
+# and keeps a single issue (label `api-drift`) up to date: it opens the issue
+# when routes are missing or operations break, comments when a new release adds
+# routes, and closes it once everything is covered. Drift alone does not fail
+# the workflow; a failure means the check itself broke.
 on:
   schedule:
     - cron: '0 6 * * 1'
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'nodes/**'
+      - 'package.json'
+      - 'scripts/**'
+      - '.github/workflows/api-drift.yml'
 
 permissions:
   contents: read
+  issues: write
+
+concurrency:
+  group: api-drift
+  cancel-in-progress: false
 
 env:
   npm_config_fetch_retries: '5'
@@ -17,7 +33,7 @@ env:
 
 jobs:
   drift:
-    name: Compare with latest panel release
+    name: Compare with panel releases
     runs-on: ubuntu-latest
 
     steps:
@@ -35,34 +51,57 @@ jobs:
       - name: Run build
         run: 'npm run build'
 
-      - name: Resolve latest panel release
+      - name: Check out panel releases since the supported one
         id: panel
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "tag=$(gh release view --repo calagopus/panel --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
-
-      - name: Check out Calagopus Panel ${{ steps.panel.outputs.tag }}
-        uses: actions/checkout@v7
-        with:
-          repository: calagopus/panel
-          ref: ${{ steps.panel.outputs.tag }}
-          path: .panel
-          sparse-checkout: backend/src/routes
-
-      - name: Compare operations with panel routes
         run: |
-          set +e
-          report=$(npm run --silent api:coverage -- .panel --strict 2>&1)
-          status=$?
-          set -e
+          supported="release-$(node -p "require('./package.json').calagopus.panelVersion")"
 
-          echo "$report"
+          # Published releases from the supported one up to the latest, oldest first.
+          # At most 20, so a long gap does not clone dozens of releases.
+          tags=$(
+            {
+              echo "$supported"
+              gh release list --repo calagopus/panel --limit 100 --exclude-drafts --exclude-pre-releases \
+                --json tagName --jq '.[].tagName'
+            } | sort -uV | sed -n "/^${supported}\$/,\$p" | tail -n 20
+          )
+          echo "Releases: $(echo $tags)"
+
+          args=()
+          for tag in $tags; do
+            git clone --quiet --depth 1 --filter=blob:none --sparse --branch "$tag" \
+              https://github.com/calagopus/panel.git ".panel/$tag"
+            git -C ".panel/$tag" sparse-checkout set backend/src/routes
+            args+=(--release "$tag=.panel/$tag")
+          done
+
+          echo "args=${args[*]}" >> "$GITHUB_OUTPUT"
+          echo "latest=$(echo "$tags" | tail -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Build drift report
+        run: |
+          node scripts/api-drift-report.mjs --out .drift ${{ steps.panel.outputs.args }}
           {
-            echo "## API coverage against ${{ steps.panel.outputs.tag }}"
+            echo "## API drift against ${{ steps.panel.outputs.latest }}"
             echo
-            echo '```'
-            echo "$report"
-            echo '```'
+            if [ "$(jq -r .drift .drift/report.json)" = "true" ]; then
+              cat .drift/issue.md
+            else
+              echo "Every route is covered. :white_check_mark:"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-          exit "$status"
+      - name: Update drift issue
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { readFileSync } = require('node:fs');
+            const { default: syncIssue } = await import(
+              `${process.env.GITHUB_WORKSPACE}/scripts/api-drift-issue.mjs`
+            );
+            const report = JSON.parse(readFileSync('.drift/report.json', 'utf8'));
+            const body = readFileSync('.drift/issue.md', 'utf8');
+            const result = await syncIssue({ github, context, core, report, body });
+            core.setOutput('action', result.action);
